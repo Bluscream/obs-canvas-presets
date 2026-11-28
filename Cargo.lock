@@ -377,6 +377,8 @@ dependencies = [
  "num-traits",
  "obs-sys-rs",
  "paste",
+ "serde",
+ "serde_json",
  "thiserror",
 ]
 

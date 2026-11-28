@@ -1,5 +1,5 @@
 //! Named presets and their storage (`presets.json` in the plugin's config
-//! directory). A preset always sets the video (canvas, output, FPS) and may
+//! directory, via `obs_rs::settings`). A preset always sets the video (canvas, output, FPS) and may
 //! override recording settings and the monitoring device; scenes refer to
 //! a preset by id.
 
@@ -104,6 +104,9 @@ pub struct Store {
     /// Stop and restart a recording that is the only active output to
     /// apply a video change (makes a new file). Off by default.
     pub restart_recording: bool,
+    /// Applied when switching to a scene without a preset of its own;
+    /// `None` leaves the video settings unchanged.
+    pub default_preset: Option<String>,
     /// Saved key bindings per hotkey name (libobs's own JSON format).
     pub hotkeys: BTreeMap<String, serde_json::Value>,
     next_id: u64,
@@ -111,24 +114,17 @@ pub struct Store {
 
 impl Store {
     pub fn load(path: &Path) -> io::Result<Self> {
-        match std::fs::read(path) {
-            Ok(bytes) => serde_json::from_slice(&bytes).map_err(io::Error::other),
-            Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(Self::default()),
-            Err(err) => Err(err),
-        }
+        obs_rs::settings::load(path)
     }
 
-    /// Writes through a temporary file, so a crash never leaves half a file.
     pub fn save(&self, path: &Path) -> io::Result<()> {
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        let tmp = path.with_extension("json.tmp");
-        std::fs::write(
-            &tmp,
-            serde_json::to_vec_pretty(self).map_err(io::Error::other)?,
-        )?;
-        std::fs::rename(&tmp, path)
+        obs_rs::settings::save(path, self)
+    }
+
+    /// The preset for a scene: its own, else the default one.
+    pub fn for_scene(&self, own: Option<&str>) -> Option<&Preset> {
+        own.and_then(|id| self.get(id))
+            .or_else(|| self.default_preset.as_deref().and_then(|id| self.get(id)))
     }
 
     pub fn get(&self, id: &str) -> Option<&Preset> {
@@ -151,6 +147,9 @@ impl Store {
 
     pub fn remove(&mut self, id: &str) {
         self.presets.retain(|p| p.id != id);
+        if self.default_preset.as_deref() == Some(id) {
+            self.default_preset = None;
+        }
     }
 
     /// The preset after (`step` = 1) or before (`step` = -1) `current`,
@@ -190,6 +189,31 @@ mod tests {
         store.remove(&a);
         let b = store.add("B".into(), video(1280, 720));
         assert_ne!(a, b, "a removed id is never handed out again");
+    }
+
+    #[test]
+    fn scenes_without_a_preset_use_the_default() {
+        let mut store = Store::default();
+        let a = store.add("A".into(), video(1920, 1080));
+        let b = store.add("B".into(), video(1080, 1920));
+        assert!(
+            store.for_scene(None).is_none(),
+            "no default: leave video alone"
+        );
+        store.default_preset = Some(a.clone());
+        assert_eq!(store.for_scene(None).unwrap().id, a);
+        assert_eq!(
+            store.for_scene(Some(&b)).unwrap().id,
+            b,
+            "a scene's own preset wins"
+        );
+        assert_eq!(
+            store.for_scene(Some("gone")).unwrap().id,
+            a,
+            "a deleted preset falls back"
+        );
+        store.remove(&a);
+        assert_eq!(store.default_preset, None, "deleting the default clears it");
     }
 
     #[test]

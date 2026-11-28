@@ -18,8 +18,9 @@ or assets of that project were used.
   - the audio monitoring device (switches at once, even while recording);
   - **keep layout**: when the canvas size changes, the scenes using the preset keep their
     sources' relative positions and sizes.
-- **Per scene**: each scene can use one preset. Switching the program scene applies it; a scene
-  without a preset leaves the video settings alone.
+- **Per scene**: each scene can use one preset. Switching the program scene applies it. A scene
+  without a preset uses the preset marked **Default**; with no default, it leaves the video
+  settings alone.
 - **Outputs running**: OBS cannot change video while streaming, recording, replay buffer or
   virtual camera run. The change is queued and applied the moment the last one stops, and the
   dock says so. Optionally, when recording is the only output, the plugin restarts the
@@ -50,6 +51,12 @@ Open **Docks → Canvas Presets**:
 Presets and hotkey bindings are stored in OBS's plugin config folder
 (`plugin_config/obs_canvas_presets/presets.json`); which preset a scene uses is stored with the
 scene, so duplicated scenes keep it.
+
+## Coming from Scene Output Control
+
+Settings made in Scene Output Control are not imported: recreate them as presets here. The
+original plugin can stay installed but should be disabled (*Tools → Plugin Manager*), so the
+two do not both change video on scene switches.
 
 ## Shutdown safety
 

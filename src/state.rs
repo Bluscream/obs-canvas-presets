@@ -83,13 +83,15 @@ fn status(text: &str, alert: bool) {
     dock::set_status(text, alert);
 }
 
-/// `SceneChanged`: apply the new program scene's preset, if it has one.
-/// A scene without a preset leaves the video settings as they are.
+/// `SceneChanged`: apply the new program scene's preset, or the default
+/// preset for a scene without one; with neither, video stays as it is.
 pub fn on_scene_changed() {
     let Some(scene) = frontend::current_scene() else {
         return;
     };
-    if let Some(id) = scenes::preset_of(&scene) {
+    let own = scenes::preset_of(&scene);
+    let id = with(|state| state.store.for_scene(own.as_deref()).map(|p| p.id.clone())).flatten();
+    if let Some(id) = id {
         request(&id);
     }
     dock::refresh();

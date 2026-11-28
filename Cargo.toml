@@ -13,7 +13,7 @@ publish = false
 # dependency: cargo would fetch all of obs-rs's submodules, i.e. four full obs-studio checkouts
 # plus their own submodules, while the submodule lets a build init only the headers it needs
 # (`obs-rs/obs-sys-rs/obs-v33`) and reuse obs-rs's Windows cross-build (`obs-rs/cross/windows`).
-obs-rs = { path = "obs-rs", default-features = false, features = ["frontend-api"] }
+obs-rs = { path = "obs-rs", default-features = false, features = ["frontend-api", "settings"] }
 log = "0.4"
 qtrs = "0.5.9"
 serde = { version = "1", features = ["derive"] }

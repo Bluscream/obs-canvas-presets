@@ -41,6 +41,7 @@ struct Ui {
     output: LineEdit,
     fps: LineEdit,
     keep_layout: CheckBox,
+    is_default: CheckBox,
     folder: LineEdit,
     format: ComboBox,
     tracks: LineEdit,
@@ -110,6 +111,13 @@ fn editor(layouts: &mut Vec<Box<dyn std::any::Any>>) -> GroupBox {
         Box::new(named(
             CheckBox::new("Keep the scenes' layout when the canvas changes").build(),
             "keep_layout",
+        )),
+    );
+    add(
+        "",
+        Box::new(named(
+            CheckBox::new("Default: also used by scenes without a preset").build(),
+            "is_default",
         )),
     );
     add(
@@ -217,6 +225,7 @@ fn look_up(root: Widget, layouts: Vec<Box<dyn std::any::Any>>) -> Option<Ui> {
         output: edit("output")?,
         fps: edit("fps")?,
         keep_layout: check("keep_layout")?,
+        is_default: check("is_default")?,
         folder: edit("folder")?,
         format: combo("format")?,
         tracks: edit("tracks")?,
@@ -358,6 +367,8 @@ fn load_selected() {
     else {
         return;
     };
+    let is_default =
+        state::store(|s| s.default_preset.as_deref() == Some(preset.id.as_str())).unwrap_or(false);
     let device_name = preset
         .overrides
         .monitoring_device_id
@@ -380,6 +391,7 @@ fn load_selected() {
                     .set_text(format!("{}/{}", preset.video.fps.num, preset.video.fps.den));
             }
             ui.keep_layout.set_checked(preset.keep_layout);
+            ui.is_default.set_checked(is_default);
             ui.folder
                 .set_text(o.recording_folder.clone().unwrap_or_default());
             let format = o
@@ -508,6 +520,7 @@ fn save_preset() {
     };
     match read_editor() {
         Ok((name, video, keep_layout, overrides)) => {
+            let make_default = with_ui(|ui| ui.is_default.is_checked()).unwrap_or(false);
             let duplicate =
                 state::store(|s| s.presets.iter().any(|p| p.name == name && p.id != id))
                     .unwrap_or(false);
@@ -524,6 +537,11 @@ fn save_preset() {
                     preset.video = video;
                     preset.keep_layout = keep_layout;
                     preset.overrides = overrides;
+                }
+                if make_default {
+                    store.default_preset = Some(id.clone());
+                } else if store.default_preset.as_deref() == Some(id.as_str()) {
+                    store.default_preset = None;
                 }
             });
             set_status(&format!("Saved \"{name}\"."), false);

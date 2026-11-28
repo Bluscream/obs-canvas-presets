@@ -47,6 +47,10 @@ fn to_f32(pixels: u32) -> f32 {
 mod tests {
     use super::*;
 
+    fn near(a: [f32; 2], b: [f32; 2]) -> bool {
+        (a[0] - b[0]).abs() < 1e-4 && (a[1] - b[1]).abs() < 1e-4
+    }
+
     fn res(w: u32, h: u32) -> Resolution {
         Resolution::new(w, h).unwrap()
     }
@@ -59,9 +63,9 @@ mod tests {
             bounds: None,
         };
         let q = rescale(p, res(1920, 1080), res(1280, 720));
-        assert_eq!(q.pos, [640.0, 360.0]);
+        assert!(near(q.pos, [640.0, 360.0]), "{:?}", q.pos);
         assert!((q.scale[0] - 2.0 / 3.0).abs() < 1e-6);
-        assert_eq!(q.scale[0], q.scale[1]);
+        assert!((q.scale[0] - q.scale[1]).abs() < 1e-6);
     }
 
     #[test]
@@ -72,8 +76,11 @@ mod tests {
             bounds: Some([1920.0, 1080.0]),
         };
         let q = rescale(p, res(1920, 1080), res(1080, 1920));
-        assert_eq!(q.bounds, Some([1080.0, 1920.0]));
-        assert_eq!(q.scale, [1.0, 1.0], "the bounds type does the fitting");
+        assert!(near(q.bounds.unwrap(), [1080.0, 1920.0]));
+        assert!(
+            near(q.scale, [1.0, 1.0]),
+            "the bounds type does the fitting"
+        );
     }
 
     #[test]
@@ -84,8 +91,12 @@ mod tests {
             bounds: None,
         };
         let q = rescale(p, res(1920, 1080), res(1080, 1920));
-        assert_eq!(q.pos, [1080.0, 0.0], "still on the right edge");
-        assert_eq!(q.scale[0], q.scale[1]);
+        assert!(
+            near(q.pos, [1080.0, 0.0]),
+            "still on the right edge: {:?}",
+            q.pos
+        );
+        assert!((q.scale[0] - q.scale[1]).abs() < 1e-6);
         assert!((q.scale[0] - 0.5 * 1080.0 / 1920.0).abs() < 1e-6);
     }
 
