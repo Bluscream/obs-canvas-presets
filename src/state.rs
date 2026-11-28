@@ -125,7 +125,7 @@ pub fn request(id: &str) {
             with(|state| state.pending = Some(Pending::Queued(id.to_owned())));
             status(
                 &format!(
-                    "\"{name}\" waits until {} stop(s): OBS cannot change video while outputs run.",
+                    "\"{name}\" is queued until {} stops: OBS cannot change video while outputs run.",
                     outputs.describe()
                 ),
                 false,

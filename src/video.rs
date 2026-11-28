@@ -15,12 +15,13 @@ pub struct Fps {
 
 impl Fps {
     /// OBS's *Common FPS Values* (`Video` / `FPSCommon`), as fractions.
-    const COMMON: [(&'static str, u32, u32); 9] = [
+    const COMMON: [(&'static str, u32, u32); 10] = [
         ("10", 10, 1),
         ("20", 20, 1),
         ("24 NTSC", 24_000, 1001),
         ("25 PAL", 25, 1),
         ("29.97", 30_000, 1001),
+        ("30", 30, 1),
         ("48", 48, 1),
         ("50 PAL", 50, 1),
         ("59.94", 60_000, 1001),
@@ -81,6 +82,33 @@ impl Fps {
         };
         // OBS falls back to 30 fps for anything it cannot read.
         parsed.unwrap_or(Self { num: 30, den: 1 })
+    }
+}
+
+/// How a frame rate is written to the profile, matching what OBS's own
+/// Settings dialog would store, so *Settings → Video* shows it naturally.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProfileFps {
+    /// `FPSType` 0 with this `FPSCommon` value.
+    Common(&'static str),
+    /// `FPSType` 1 with this `FPSInt`.
+    Integer(u32),
+    /// `FPSType` 2 with `FPSNum` / `FPSDen`.
+    Fraction(u32, u32),
+}
+
+impl Fps {
+    pub fn profile_form(self) -> ProfileFps {
+        if let Some((name, ..)) = Self::COMMON
+            .iter()
+            .find(|(_, num, den)| Self::new(*num, *den) == Some(self))
+        {
+            ProfileFps::Common(name)
+        } else if self.den == 1 {
+            ProfileFps::Integer(self.num)
+        } else {
+            ProfileFps::Fraction(self.num, self.den)
+        }
     }
 }
 
@@ -198,6 +226,33 @@ mod tests {
             Fps::from_profile(0, Some("garbage"), 0, 0, 0),
             Fps::new(30, 1).unwrap()
         );
+    }
+
+    #[test]
+    fn writes_the_form_obs_settings_would() {
+        assert_eq!(
+            Fps::new(30, 1).unwrap().profile_form(),
+            ProfileFps::Common("30")
+        );
+        assert_eq!(
+            Fps::new(60_000, 1001).unwrap().profile_form(),
+            ProfileFps::Common("59.94")
+        );
+        assert_eq!(
+            Fps::new(144, 1).unwrap().profile_form(),
+            ProfileFps::Integer(144)
+        );
+        assert_eq!(
+            Fps::new(25, 2).unwrap().profile_form(),
+            ProfileFps::Fraction(25, 2)
+        );
+        // Every common form reads back as the same rate.
+        for (name, num, den) in Fps::COMMON {
+            assert_eq!(
+                Fps::from_profile(0, Some(name), 0, 0, 0),
+                Fps::new(num, den).unwrap()
+            );
+        }
     }
 
     #[test]

@@ -11,7 +11,7 @@ use obs_rs::source::monitoring;
 
 use crate::plan::Outputs;
 use crate::preset::{Overrides, Preset};
-use crate::video::{Fps, Resolution, Video};
+use crate::video::{Fps, ProfileFps, Resolution, Video};
 
 const VIDEO: &CStr = c"Video";
 
@@ -45,8 +45,8 @@ pub fn current_video() -> Option<Video> {
     })
 }
 
-/// Writes `video` to the profile (as OBS's Settings dialog would, using the
-/// fraction FPS type) and resets video. Only call while no output runs.
+/// Writes `video` to the profile (in the form OBS's Settings dialog would
+/// use) and resets video. Only call while no output runs.
 ///
 /// # Errors
 ///
@@ -58,9 +58,21 @@ pub fn video(video: &Video) -> Result<(), String> {
     profile.set_uint(VIDEO, c"BaseCY", video.canvas.height.into());
     profile.set_uint(VIDEO, c"OutputCX", video.output.width.into());
     profile.set_uint(VIDEO, c"OutputCY", video.output.height.into());
-    profile.set_uint(VIDEO, c"FPSType", 2);
-    profile.set_uint(VIDEO, c"FPSNum", video.fps.num.into());
-    profile.set_uint(VIDEO, c"FPSDen", video.fps.den.into());
+    match video.fps.profile_form() {
+        ProfileFps::Common(name) => {
+            profile.set_uint(VIDEO, c"FPSType", 0);
+            profile.set_string(VIDEO, c"FPSCommon", &cstring(name)?);
+        }
+        ProfileFps::Integer(fps) => {
+            profile.set_uint(VIDEO, c"FPSType", 1);
+            profile.set_uint(VIDEO, c"FPSInt", fps.into());
+        }
+        ProfileFps::Fraction(num, den) => {
+            profile.set_uint(VIDEO, c"FPSType", 2);
+            profile.set_uint(VIDEO, c"FPSNum", num.into());
+            profile.set_uint(VIDEO, c"FPSDen", den.into());
+        }
+    }
     profile
         .save()
         .map_err(|code| format!("could not save the profile (error {code})"))?;
