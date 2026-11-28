@@ -1,0 +1,45 @@
+name: Build
+
+on:
+  workflow_dispatch:
+  # Disabled: workflows do not run under this account; uncomment if you fork this repository.
+  # push:
+  #   branches: [master]
+  # pull_request:
+  #   branches: [master]
+
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.95.0
+        with:
+          components: rustfmt
+      - run: cargo fmt --check
+
+  linux:
+    # Uses obs-rs's Nix dev shell (OBS, Qt and libclang) from the submodule.
+    runs-on: ubuntu-latest
+    env:
+      DONT_USE_GENERATED_BINDINGS: "true"
+    steps:
+      - uses: actions/checkout@v4
+      # Only the obs-rs submodule and the OBS headers this build needs, not every OBS release.
+      - name: Submodules
+        run: |
+          git submodule update --init obs-rs
+          git -C obs-rs submodule update --init --depth 1 obs-sys-rs/obs-v32
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            accept-flake-config = true
+      - uses: Swatinem/rust-cache@v2
+      - name: Clippy, test, build
+        run: |
+          nix develop ./obs-rs#obs-v32 --command bash -c '
+            set -e
+            cargo clippy --all-targets --no-default-features --features obs-32 -- -D warnings
+            cargo test --no-default-features --features obs-32
+            cargo build --release --no-default-features --features obs-32'

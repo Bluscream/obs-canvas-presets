@@ -1,0 +1,43 @@
+[package]
+name = "obs-canvas-presets"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95.0"
+license = "GPL-2.0"
+description = "OBS Studio plugin: named canvas/output/FPS presets per scene, applied on scene switch, with hotkeys and Mute to me."
+repository = "https://github.com/Bluscream/obs-canvas-presets"
+publish = false
+
+[dependencies]
+# The obs-rs SDK as a git submodule (`obs-rs/`, pinned to a reviewed commit), not a cargo git
+# dependency: cargo would fetch all of obs-rs's submodules, i.e. four full obs-studio checkouts
+# plus their own submodules, while the submodule lets a build init only the headers it needs
+# (`obs-rs/obs-sys-rs/obs-v33`) and reuse obs-rs's Windows cross-build (`obs-rs/cross/windows`).
+obs-rs = { path = "obs-rs", default-features = false, features = ["frontend-api"] }
+log = "0.4"
+qtrs = "0.5.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[features]
+default = ["obs-33"]
+# OBS major-version selectors, passed through to obs-rs.
+obs-30 = ["obs-rs/obs-30"]
+obs-31 = ["obs-rs/obs-31"]
+obs-32 = ["obs-rs/obs-32"]
+obs-33 = ["obs-rs/obs-33"]
+
+[lib]
+name = "obs_canvas_presets"
+crate-type = ["cdylib"]
+
+[workspace]
+# obs-rs is its own workspace; keep it out of this one.
+exclude = ["obs-rs"]
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+too_many_lines = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+undocumented_unsafe_blocks = "warn"
