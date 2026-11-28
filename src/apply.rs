@@ -106,7 +106,14 @@ pub fn overrides(overrides: &Overrides) -> Result<Vec<String>, String> {
             (true, false) => c"RecFilePath",
             (true, true) => c"FFFilePath",
         };
-        profile.set_string(section, key, &cstring(folder)?);
+        // OBS refuses to record into a folder that does not exist ("Bad File
+        // Path"), so create it, or keep the current folder and say why.
+        match std::fs::create_dir_all(folder) {
+            Ok(()) => profile.set_string(section, key, &cstring(folder)?),
+            Err(err) => notes.push(format!(
+                "recording folder {folder} could not be created ({err}); folder left unchanged"
+            )),
+        }
     }
     if let Some(format) = overrides.recording_format {
         if advanced || format.simple_mode() {
