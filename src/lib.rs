@@ -17,6 +17,7 @@
 mod apply;
 mod dock;
 mod hotkeys;
+mod import;
 mod layout;
 mod mute;
 mod plan;
@@ -47,6 +48,15 @@ fn on_event(event: Event) {
         | Event::VirtualcamStopped => state::on_output_stopped(),
         Event::FinishedLoading | Event::SceneCollectionChanged => {
             mute::recover();
+            let imported = import::run();
+            if imported > 0 {
+                dock::set_status(
+                    &format!(
+                        "Imported Scene Output Control settings of {imported} scene(s) as presets."
+                    ),
+                    false,
+                );
+            }
             dock::refresh();
         }
         // Restore monitoring before the collection holding the recovery

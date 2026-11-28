@@ -54,9 +54,13 @@ scene, so duplicated scenes keep it.
 
 ## Coming from Scene Output Control
 
-Settings made in Scene Output Control are not imported: recreate them as presets here. The
-original plugin can stay installed but should be disabled (*Tools → Plugin Manager*), so the
-two do not both change video on scene switches.
+When a scene collection loads, each scene with Scene Output Control settings (and no preset
+of its own here) is imported once: its settings become a named preset (scenes with identical
+settings share one), parts it did not override take OBS's current values, and the scene is
+assigned the preset. The original's settings stay untouched. For interoperability the field
+names were taken from that plugin's saved-data format, read from its DLL's printable strings
+and from what it saves; none of its code is used. Disable the original afterwards (*Tools →
+Plugin Manager*), so the two do not both change video on scene switches.
 
 ## Shutdown safety
 
