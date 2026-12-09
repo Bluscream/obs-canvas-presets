@@ -12,7 +12,7 @@ jobs:
   fmt:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.95.0
         with:
           components: rustfmt
@@ -24,7 +24,7 @@ jobs:
     env:
       DONT_USE_GENERATED_BINDINGS: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Only the obs-rs submodule and the OBS headers this build needs, not every OBS release.
       - name: Submodules
         run: |
